@@ -1,33 +1,71 @@
 # Acesso Já
 
-Guia comunitário em português. Explore locais pelo nome, endereço e condições de acesso. A demonstração tem três locais fictícios num mapa ilustrativo. O catálogo real começa vazio. Marcadores de lugares reais usam as coordenadas informadas e o mapa do OpenStreetMap, que precisa de internet e só carrega ao clicar. Um critério marcado como “Não observado” não é evidência de acessibilidade.
+![versão](https://img.shields.io/badge/versao-2.1.0-215348) ![CI](https://github.com/allyxzs/acesso-ja/actions/workflows/ci.yml/badge.svg) ![testes](https://img.shields.io/badge/testes-12_passando-215348) ![dependências](https://img.shields.io/badge/dependencias-zero-215348) ![idioma](https://img.shields.io/badge/idioma-pt--BR-215348)
 
-## Rodar no Kali
+Guia comunitário de acessibilidade em português, em duas páginas que funcionam sem instalar nada:
 
-Extraia o ZIP em uma pasta própria e rode dentro de acesso-ja:
+- **Planejador de saídas** (`index.html`) — descubra lugares próximos no OpenStreetMap, compare até três destinos e baixe uma ficha com o que confirmar antes de sair.
+- **Guia de visitas** (`guia.html`) — explore locais pelo nome, endereço e condições de acesso relatadas por quem esteve lá, com busca, filtros, histórico de visitas e colaboração via JSON.
+
+👉 **Usar agora:** https://allyxzs.github.io/acesso-ja/
+
+![Demonstração do Acesso Já](assets/demo.gif)
+
+## Capturas
+
+| Planejador de saídas | Comparar destinos | Guia de visitas |
+|---|---|---|
+| ![Planejador](assets/print-planejador.png) | ![Comparação](assets/print-comparar.png) | ![Guia](assets/print-guia.png) |
+
+## Planejador de saídas
+
+Informe a origem por CEP, pela localização do aparelho (opcional, requer HTTPS ou localhost) ou digitando as coordenadas. Escolha o tipo de lugar (farmácias, restaurantes, clínicas, bibliotecas, banheiros públicos) e o raio (até 5 km): a consulta à Overpass ordena os resultados por distância geográfica em linha reta e mostra o que o mapa sabe sobre acesso para cadeira de rodas e banheiro acessível — inclusive o horário cadastrado, quando existe.
+
+- ViaCEP consulta o endereço brasileiro; a BrasilAPI CEP v2 tenta localizar o CEP e pode retornar sem coordenadas.
+- O clima na origem vem do Open-Meteo (modelo, sob demanda).
+- Compare até três lugares e baixe uma ficha de perguntas em texto. Abra **Registrar visita** num resultado para anotar presencialmente o que encontrou — os dados do mapa não são copiados como confirmação de uma condição.
+- A seleção e a preferência de contraste ficam no navegador; as consultas têm cache em memória de cinco minutos. As APIs recebem somente os parâmetros necessários a cada botão.
+- O cenário fictício funciona sem APIs, para experimentar a comparação.
+
+## Guia de visitas
+
+A demonstração tem três locais fictícios num mapa ilustrativo. O catálogo real (`catalogo.json`) começa vazio. Marcadores de lugares reais usam as coordenadas informadas e o mapa do OpenStreetMap, que precisa de internet e só carrega ao clicar.
+
+- Na busca, vários critérios marcados exigem que todos constem como “Sim” na visita mais recente. Visitas com a mesma data usam a ordem de inclusão como desempate.
+- Um critério marcado como “Não observado” não é evidência de acessibilidade.
+- Em **Locais reais**, cadastre um local e registre uma visita com data, condições e uma observação. Outra pessoa pode acrescentar uma visita ao mesmo local após importar seu JSON; se houver contribuições paralelas, a importação combina visitas com IDs diferentes no mesmo local. Exportar inclui todos os locais reais carregados.
+- O histórico registra relatos, sem certificação técnica. Evite dados pessoais nas observações. Salve uma cópia do JSON antes de limpar os dados do navegador. Relatos não são enviados automaticamente.
+
+## Rodar localmente
+
+Não há dependências para instalar. Na pasta do projeto:
 
 ```bash
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Abra http://127.0.0.1:8000. Ctrl+C encerra. Não há dependências para instalar. Na busca, vários critérios exigem que todos constem como “Sim” na visita mais recente. Visitas com a mesma data usam a ordem de inclusão como desempate.
+Abra http://127.0.0.1:8000. Ctrl+C encerra.
 
-## Colaborar
+## Publicar o seu catálogo
 
-Em Locais reais, cadastre um local e registre uma visita com data, condições e uma observação. Outra pessoa pode acrescentar uma visita ao mesmo local após importar seu JSON. Exportar inclui todos os locais reais carregados. O histórico registra relatos, sem certificação técnica. Evite dados pessoais nas observações. Salve uma cópia do JSON antes de limpar os dados do navegador. Relatos não são enviados automaticamente. Se houver contribuições paralelas, a importação combina visitas com IDs diferentes no mesmo local.
+Crie um repositório próprio chamado acesso-ja, envie o conteúdo desta pasta com `index.html` na raiz e ative Settings → Pages → Deploy from a branch → main → /(root). Para atualizar os locais públicos, revise o JSON recebido, importe-o no guia com o catálogo atual carregado, exporte o resultado e use esse arquivo como `catalogo.json` no repositório. Essa publicação torna os relatos visíveis aos visitantes — não publique backups não revisados. Mantenha seu `catalogo.json` real ao atualizar um site existente; o histórico local continua usando a mesma chave quando você publica no mesmo domínio e usa o mesmo navegador.
 
-## Publicar no GitHub
+## Testes
 
-Crie um repositório próprio chamado acesso-ja. Envie **o conteúdo da pasta acesso-ja**, com index.html na raiz. Ative Settings → Pages → Deploy from a branch → main → /(root). Não inicialize Git na pasta Downloads. Para atualizar os locais públicos, revise o JSON recebido e importe-o no guia com o catálogo atual carregado. Exporte o resultado e use esse arquivo como catalogo.json no repositório. Essa publicação torna os relatos visíveis aos visitantes. Não publique backups não revisados.
+```bash
+node --test
+```
 
-A primeira versão cobre busca, mapa por local, filtros, barreiras em texto, histórico, contraste e colaboração via JSON. Não calcula rotas acessíveis nem verifica automaticamente informações de terceiros.
+12 testes cobrem o `modelo.js` real (coordenadas, distância, leitura e deduplicação do mapa, perguntas da ficha), sem dependências. O CI roda sintaxe, testes e a validade do `catalogo.json` em Node 18, 20 e 22.
 
+## Limites honestos
 
-## Versão 2 — Planejador de saídas
-A página inicial é o planejador. O botão Guia de visitas abre todos os recursos da versão 1 em guia.html. Mantenha seu catalogo.json real ao atualizar um site existente. O histórico local continua usando a chave anterior quando você publica no mesmo domínio e usa o mesmo navegador.
+- Não calcula rotas acessíveis nem verifica automaticamente informações de terceiros.
+- O OpenStreetMap fornece dados comunitários, não inspeções atuais; horários são mostrados como cadastrados no mapa. “Não informado” não indica que o recurso existe nem que está ausente.
+- Serviços públicos (ViaCEP, BrasilAPI, Overpass, Open-Meteo) podem limitar requisições ou ficar indisponíveis; antes de uso comercial ou de alto volume, confira as condições e quotas dos provedores.
+- Relatos e seleção vivem só no `localStorage` daquele navegador — exporte o JSON para não perder.
+- A verificação da v2.1.0 foi headless com as APIs mockadas; as consultas reais dependem dos serviços no ar.
 
-ViaCEP consulta um endereço brasileiro. BrasilAPI CEP v2 tenta localizar o CEP e pode retornar sem coordenadas. A localização do aparelho é opcional e requer HTTPS ou localhost. Também é possível digitar a posição. Overpass consulta até 5 km de raio por categoria e ordena os resultados por distância geográfica. OSM fornece dados comunitários, não inspeções atuais. Open-Meteo fornece clima modelado na origem, sob demanda. Horários são mostrados como cadastrados no mapa. “Não informado” não indica que o recurso existe nem que está ausente.
+Fontes: https://viacep.com.br/ · https://brasilapi.com.br/docs · https://wiki.openstreetmap.org/wiki/Overpass_API · https://open-meteo.com/ · © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).
 
-Compare até três lugares e baixe uma ficha de perguntas. Abra Registrar visita num resultado para anotar presencialmente o que encontrou. Os dados do mapa não são copiados como confirmação de uma condição. A seleção fica no navegador e as consultas têm cache em memória de cinco minutos. As APIs recebem somente os parâmetros necessários a cada botão. Serviços públicos podem limitar requisições ou ficar indisponíveis. O cenário fictício funciona sem APIs.
-
-Fontes: https://viacep.com.br/ · https://brasilapi.com.br/docs · https://wiki.openstreetmap.org/wiki/Overpass_API · https://open-meteo.com/ · © OpenStreetMap contributors (https://www.openstreetmap.org/copyright). Antes de uso comercial ou de alto volume, confira as condições e quotas dos provedores.
+Histórico de versões em [CHANGELOG.md](CHANGELOG.md).

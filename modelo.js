@@ -13,10 +13,14 @@ function distancia(a,b){
 }
 function lerMapa(json,origem,categoria){
   if(!Array.isArray(json.elements)||json.remark)throw Error('A consulta ao mapa ficou incompleta. Tente um raio menor.');
+  const vistos=new Set();
   return json.elements.flatMap(e=>{
     const p=e.center||e,t=e.tags||{};
     if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))return [];
-    return [{id:e.type+'/'+e.id,nome:t.name||categoria+' sem nome no mapa',lat:p.lat,lon:p.lon,metros:distancia(origem,p),
+    const id=e.type+'/'+e.id;
+    if(vistos.has(id))return [];
+    vistos.add(id);
+    return [{id,nome:t.name||categoria+' sem nome no mapa',lat:p.lat,lon:p.lon,metros:distancia(origem,p),
       access:estados[t.wheelchair]||'Não informado',wc:estados[t['toilets:wheelchair']]||'Não informado',
       endereco:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(', '), horario:t.opening_hours||'',fonte:'OpenStreetMap',consulta:new Date().toLocaleDateString('pt-BR')}];
   }).sort((a,b)=>a.metros-b.metros);

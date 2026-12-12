@@ -3,7 +3,15 @@ const $=id=>document.getElementById(id);
 const criar=(tag,texto)=>Object.assign(document.createElement(tag),{textContent:texto});
 let resultados=[],selecao=[],geracao=0;
 const cache=new Map(), chave='acesso-ja-saida-v2';
-try{const lista=JSON.parse(localStorage.getItem(chave)||'[]');if(Array.isArray(lista))selecao=lista.filter(p=>p&&typeof p.nome==='string'&&typeof p.id==='string').slice(0,3);}catch{}
+try{const lista=JSON.parse(localStorage.getItem(chave)||'[]');
+  if(Array.isArray(lista)){const vistos=new Set();
+    selecao=lista.filter(p=>p&&typeof p.nome==='string'&&typeof p.id==='string'&&!vistos.has(p.id)&&vistos.add(p.id)).slice(0,3)
+      .map(p=>({id:p.id,nome:p.nome,fonte:typeof p.fonte==='string'?p.fonte:'Não informado',
+        access:typeof p.access==='string'?p.access:'Não informado',wc:typeof p.wc==='string'?p.wc:'Não informado',
+        endereco:typeof p.endereco==='string'?p.endereco:'',horario:typeof p.horario==='string'?p.horario:'',
+        consulta:typeof p.consulta==='string'?p.consulta:'',lat:Number.isFinite(p.lat)?p.lat:null,
+        lon:Number.isFinite(p.lon)?p.lon:null,metros:Number.isFinite(p.metros)?p.metros:0}));}
+}catch{}
 function salvar(){try{localStorage.setItem(chave,JSON.stringify(selecao));}catch{$('mensagem').textContent='Seleção disponível apenas nesta sessão.';}}
 function requisitos(){return [...$('necessidades').querySelectorAll(':checked')].map(c=>c.value);}
 function acao(texto,fn){const b=criar('button',texto);b.onclick=fn;return b;}
@@ -16,6 +24,7 @@ function atualizar(){
       const tag=criar('span',label+': '+val);tag.className='badge';card.append(tag);
     }
     if(p.endereco)card.append(criar('p',p.endereco));
+    if(p.horario)card.append(criar('p','Horário informado no mapa: '+p.horario));
     const falta=perguntas(p,req);
     card.append(criar('p',req.length?(falta.join(' · ')||'Todos os critérios escolhidos constam como “Sim” na fonte.'):'Nenhum critério selecionado.'));
     const existe=selecao.some(x=>x.id===p.id);
@@ -82,7 +91,7 @@ $('buscarMapa').onclick=()=>executar(async atual=>{
 $('categoria').onchange=$('raio').onchange=origemMudou;
 $('clima').onclick=()=>executar(async atual=>{
   const p=posicao($('coord').value);const r=await json('https://api.open-meteo.com/v1/forecast?latitude='+p.lat+'&longitude='+p.lon+'&current=temperature_2m,precipitation,wind_speed_10m&timezone=auto');
-  if(!atual())return;const c=r.current;if(!c||![c.temperature_2m,c.precipitation,c.wind_speed_10m].every(Number.isFinite))throw Error('Clima sem leitura disponível.');
+  if(!atual())return;const c=r.current;if(!c||![c.temperature_2m,c.precipitation,c.wind_speed_10m].every(Number.isFinite)||typeof c.time!=='string')throw Error('Clima sem leitura disponível.');
   $('tempo').textContent='Temperatura '+c.temperature_2m+' °C · Precipitação '+c.precipitation+' mm · Vento '+c.wind_speed_10m+' km/h. Modelo Open-Meteo · '+c.time.replace('T',' ')+' (hora local).';
   $('noticia').textContent='Condições aproximadas na origem.';
 });
@@ -91,7 +100,8 @@ $('exemplo').onclick=()=>{geracao++;resultados=[
 ].map(([nome,access,wc,metros],i)=>({id:'demo-'+i,nome,access,wc,metros,fonte:'Fictício',consulta:'Demonstração'}));
 $('noticia').textContent='';$('resumo').textContent='Cenário fictício para experimentar a comparação.';atualizar();};
 $('necessidades').onchange=atualizar;$('limpar').onclick=()=>{selecao=[];salvar();atualizar();};
-$('contraste').onclick=()=>{$('contraste').setAttribute('aria-pressed',document.body.classList.toggle('contrast'));};
+$('contraste').onclick=()=>{const ligado=document.body.classList.toggle('contrast');$('contraste').setAttribute('aria-pressed',ligado);try{localStorage.setItem('acesso-ja-contraste',ligado?'1':'0');}catch{}};
+try{const ligado=localStorage.getItem('acesso-ja-contraste')==='1';document.body.classList.toggle('contrast',ligado);$('contraste').setAttribute('aria-pressed',ligado);}catch{}
 $('baixar').onclick=()=>{
   const ficha=selecao.map(p=>[p.nome,p.fonte+' · '+p.consulta,p.endereco||'', 'Cadeira de rodas: '+p.access,'Banheiro: '+p.wc,'Horário: '+(p.horario||'Não informado'),...perguntas(p,requisitos()),p.fonte==='OpenStreetMap'?'https://www.openstreetmap.org/'+p.id:'Local fictício'].filter(Boolean).join('\n')).join('\n\n');
   const url=URL.createObjectURL(new Blob(['ACESSO JÁ · FICHA DE VISITA\n\n'+ficha],{type:'text/plain;charset=utf-8'}));

@@ -34,7 +34,15 @@ function combinar(base,novos){
 function guardar(next){
   validar(next);
   if(!memoriaOk)throw Error('Armazenamento local indisponível. Verifique as permissões do navegador.');
-  localStorage.setItem(key,JSON.stringify(next));locais=next;
+  try{localStorage.setItem(key,JSON.stringify(next));}
+  catch{throw Error('Não foi possível salvar neste navegador (espaço ou permissão). Exporte o JSON para não perder os relatos.');}
+  locais=next;
+}
+function aplicarContraste(){
+  let ligado=false;
+  try{ligado=localStorage.getItem('acesso-ja-contraste')==='1';}catch{}
+  document.body.classList.toggle('contrast',ligado);
+  $('contrast').setAttribute('aria-pressed',ligado);
 }
 for(const [k,t] of criterios){
   const label=elem('label','');const check=document.createElement('input');
@@ -96,15 +104,23 @@ $('form').onsubmit=e=>{
 };
 $('add').onclick=()=>abrir(null);$('cancel').onclick=()=>$('dlg').close();$('buscar').oninput=render;
 $('real').onclick=()=>modo(false);$('demo').onclick=()=>modo(true);
-$('contrast').onclick=()=>{$('contrast').setAttribute('aria-pressed',document.body.classList.toggle('contrast'));};
+$('contrast').onclick=()=>{const ligado=document.body.classList.toggle('contrast');$('contrast').setAttribute('aria-pressed',ligado);try{localStorage.setItem('acesso-ja-contraste',ligado?'1':'0');}catch{}};
 $('export').onclick=()=>{
   const url=URL.createObjectURL(new Blob([JSON.stringify(locais,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='acesso-ja-locais.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
 $('import').onclick=()=>$('file').click();
 $('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>5000000)throw Error();const dados=JSON.parse(await f.text());validar(dados);guardar(combinar(locais,dados));modo(false);$('status').textContent='Importação concluída. Visitas repetidas foram ignoradas.';}catch{$('status').textContent='Falha na importação. Confira o formato, o limite de 5 MB e o espaço do navegador.';}finally{$('file').value='';}};
 async function iniciar(){
+  aplicarContraste();
   let avisos=[];
-  try{const dados=JSON.parse(localStorage.getItem(key)||'[]');validar(dados);locais=dados;}catch{memoriaOk=false;avisos.push('Não foi possível ler o armazenamento local.');}
+  try{const dados=JSON.parse(localStorage.getItem(key)||'[]');validar(dados);locais=dados;}
+  catch{
+    // Dado ilegível não é o mesmo que armazenamento indisponível: se o
+    // navegador ainda grava, descartar o conteúdo quebrado e seguir salvando.
+    try{localStorage.setItem(key+'-teste','1');localStorage.removeItem(key+'-teste');
+      avisos.push('Os relatos salvos neste navegador estavam ilegíveis e foram descartados. Você já pode cadastrar de novo.');}
+    catch{memoriaOk=false;avisos.push('Não foi possível ler o armazenamento local.');}
+  }
   try{const resp=await fetch('catalogo.json',{cache:'no-cache'});if(!resp.ok)throw Error();const dados=await resp.json();validar(dados);locais=combinar(dados,locais);}catch{avisos.push('Catálogo público indisponível. Abra pelo servidor local ou GitHub Pages.');}
   demo=!locais.length;$('status').textContent=avisos.join(' ');render();
 }
